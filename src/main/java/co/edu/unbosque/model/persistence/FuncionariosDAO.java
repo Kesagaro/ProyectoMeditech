@@ -35,11 +35,12 @@ public class FuncionariosDAO {
     public void guardarUsuario(FuncionarioDTO funcionario) {
         try (Connection conexion = bd.conectar();
                 PreparedStatement sql = conexion.prepareStatement(
-                        "INSERT INTO funcionarios (cedula, password, nombre, correo) VALUES (?, ?, ?, ?)")) {
+                        "INSERT INTO funcionarios (cedula, password, nombre, correo, rol) VALUES (?, ?, ?, ?, ?)")) {
             sql.setString(1, funcionario.getCedula());
             sql.setString(2, hashear(funcionario.getPassword()));
             sql.setString(3, funcionario.getNombre());
             sql.setString(4, funcionario.getCorreo());
+            sql.setString(5, funcionario.getRol().name());
             sql.executeUpdate();
         } catch (SQLException e) {
             throw new ErrorDeDatos("No se pudo guardar el funcionario", e);
@@ -74,6 +75,23 @@ public class FuncionariosDAO {
         return vacioANulo(consultar("SELECT nombre FROM funcionarios WHERE cedula = ?", cedula));
     }
 
+    /** Rol del funcionario, o {@code null} si no existe. */
+    public Rol buscarRol(String cedula) {
+        String rol = consultar("SELECT rol FROM funcionarios WHERE cedula = ?", cedula);
+        return rol == null ? null : Rol.valueOf(rol);
+    }
+
+    /** Si ya hay al menos una cuenta (la primera la crea el administrador al instalar). */
+    public boolean hayFuncionarios() {
+        try (Connection conexion = bd.conectar();
+                PreparedStatement sql = conexion.prepareStatement("SELECT 1 FROM funcionarios LIMIT 1");
+                ResultSet filas = sql.executeQuery()) {
+            return filas.next();
+        } catch (SQLException e) {
+            throw new ErrorDeDatos("No se pudieron leer los funcionarios", e);
+        }
+    }
+
     public boolean existeCedula(String cedula) {
         return consultar("SELECT cedula FROM funcionarios WHERE cedula = ?", cedula) != null;
     }
@@ -97,11 +115,12 @@ public class FuncionariosDAO {
         List<FuncionarioDTO> funcionarios = new ArrayList<>();
         try (Connection conexion = bd.conectar();
                 PreparedStatement sql = conexion.prepareStatement(
-                        "SELECT cedula, nombre, correo FROM funcionarios ORDER BY rowid");
+                        "SELECT cedula, nombre, correo, rol FROM funcionarios ORDER BY rowid");
                 ResultSet filas = sql.executeQuery()) {
             while (filas.next()) {
                 funcionarios.add(new FuncionarioDTO(filas.getString("cedula"), null,
-                        vacioANulo(filas.getString("nombre")), vacioANulo(filas.getString("correo"))));
+                        vacioANulo(filas.getString("nombre")), vacioANulo(filas.getString("correo")),
+                        Rol.valueOf(filas.getString("rol"))));
             }
         } catch (SQLException e) {
             throw new ErrorDeDatos("No se pudieron leer los funcionarios", e);

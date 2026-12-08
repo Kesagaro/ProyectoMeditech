@@ -87,7 +87,7 @@ class MigracionArchivosTest {
 
         List<FuncionarioDTO> funcionarios = new FuncionariosDAO(bd).listar();
         assertEquals(1, funcionarios.size());
-        assertEquals("FuncionarioDTO[cedula=900, nombre=Viejo, correo=v@x.co]", funcionarios.get(0).toString());
+        assertEquals("FuncionarioDTO[cedula=900, nombre=Viejo, correo=v@x.co, rol=ADMINISTRADOR]", funcionarios.get(0).toString());
         List<OrdenDTO> ordenes = new OrdenDAO(bd).listarOrdenes();
         assertEquals(2, ordenes.size());
         assertEquals("Paracetamol", ordenes.get(0).getNombreMedicamento());

@@ -5,12 +5,27 @@ public class FuncionarioDTO {
     private String password;
     private String nombre;
     private String correo;
+    private Rol rol;
 
+    /** Funcionario con rol {@link Rol#FUNCIONARIO}. */
     public FuncionarioDTO(String cedula, String password, String nombre, String correo) {
+        this(cedula, password, nombre, correo, Rol.FUNCIONARIO);
+    }
+
+    public FuncionarioDTO(String cedula, String password, String nombre, String correo, Rol rol) {
         this.cedula = cedula;
         this.password = password;
         this.nombre = nombre;
         this.correo = correo;
+        this.rol = rol;
+    }
+
+    public Rol getRol() {
+        return rol;
+    }
+
+    public void setRol(Rol rol) {
+        this.rol = rol;
     }
 
     public String getNombre() {
@@ -49,6 +64,6 @@ public class FuncionarioDTO {
     @Override
     public String toString() {
         // sin la contraseña: este texto puede terminar en registros o en pantalla
-        return "FuncionarioDTO[cedula=" + cedula + ", nombre=" + nombre + ", correo=" + correo + "]";
+        return "FuncionarioDTO[cedula=" + cedula + ", nombre=" + nombre + ", correo=" + correo + ", rol=" + rol.name() + "]";
     }
 }
