@@ -153,20 +153,22 @@ class ValidacionesTest {
     void registroEInicioDeSesion() {
         assertEquals(new Resultado(true, "Usuario registrado con éxito."),
                 farmacia.registrarFuncionario(" 777 ", "clave", " Ana Ruiz ", " ana@mail.com "));
-        assertEquals("[777, Ana Ruiz, ana@mail.com]", Arrays.toString(farmacia.filasFuncionarios().get(0)),
-                "sin la contraseña");
-        error("Ya existe un funcionario registrado con esa cédula.",
-                farmacia.registrarFuncionario("777", "otra", "Otro", "o@mail.com"));
+        assertEquals("[777, Ana Ruiz, ana@mail.com, Administrador]", Arrays.toString(farmacia.filasFuncionarios().get(0)),
+                "sin la contraseña; la primera cuenta es de administrador");
 
         error("Ingrese cédula y contraseña.", farmacia.iniciarSesion("777", ""));
         error("Ingrese cédula y contraseña.", farmacia.iniciarSesion(" ", "clave"));
         error("Usuario o contraseña incorrectos. Intente de nuevo.", farmacia.iniciarSesion("777", "mala"));
         assertEquals(new Resultado(true, "Ana Ruiz"), farmacia.iniciarSesion(" 777 ", "clave"),
                 "al iniciar sesión se obtiene el nombre del funcionario");
+        error("Ya existe un funcionario registrado con esa cédula.",
+                farmacia.registrarFuncionario("777", "otra", "Otro", "o@mail.com"));
     }
 
     @Test
     void eliminarFuncionarioSinCedula() {
+        farmacia.registrarFuncionario("777", "clave", "Ana Ruiz", "ana@mail.com");
+        farmacia.iniciarSesion("777", "clave");
         assertEquals("Cédula no válida.", farmacia.eliminarUsuarioPorCedula("  "));
     }
 
