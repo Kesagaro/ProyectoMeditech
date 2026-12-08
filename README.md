@@ -14,16 +14,16 @@ Nació como proyecto académico y se está refactorizando por ciclos (ver [Roadm
 2. Descargar [**BosqueFarma.jar**](https://github.com/Kesagaro/ProyectoMeditech/releases/latest/download/BosqueFarma.jar) desde la [última release](https://github.com/Kesagaro/ProyectoMeditech/releases/latest).
 3. Abrirlo con doble clic o con `java -jar BosqueFarma.jar`.
 
-La primera vez, crea tu usuario con **Registrar funcionario**. Los datos se guardan en la carpeta `data/` junto al `.jar`.
+La primera vez, crea la cuenta del administrador con **Crear cuenta de administrador**; después, el administrador registra a los demás funcionarios desde **Funcionarios**. Los datos se guardan en la carpeta `data/` junto al `.jar`.
 
 ## Funcionalidades
 
-- Registro (cédula, nombre, correo) e inicio de sesión de funcionarios; el menú muestra quién inició sesión
+- Inicio de sesión con roles: el **administrador** registra y elimina cuentas (nunca la suya); el **funcionario** usa el resto de la aplicación. El menú muestra quién inició sesión y con qué rol
 - Inventario en una tabla ordenable: agregar, actualizar y eliminar medicamentos; al elegir una fila sus datos pasan al formulario para editarlos
 - Búsqueda de medicamentos por nombre con precio y stock
 - Turnos de atención asociados a la cédula del paciente; la numeración se conserva al cerrar la aplicación y vuelve a 1 cada día
 - Órdenes de pacientes que validan el medicamento y el stock disponible, lo descuentan del inventario y registran fecha y total en pesos
-- Tabla de funcionarios (sin contraseñas); se elimina el que se elija en la tabla
+- Tabla de funcionarios con su rol (sin contraseñas); se elimina el que se elija en la tabla
 - Reportes: Top 5 de medicamentos más expendidos, calculado con las órdenes registradas
 
 ## Capturas
@@ -55,7 +55,7 @@ Capturas tomadas de la aplicación con datos de ejemplo.
 3. Instalar la extensión recomendada **Extension Pack for Java** (VS Code la sugiere al abrir el proyecto).
 4. Pulsar **F5** y elegir **Ejecutar BosqueFarma**.
 
-Usuario de demostración: cédula `112233`, contraseña `112233`.
+Usuario de demostración (administrador): cédula `112233`, contraseña `112233`.
 
 ### Desde la terminal
 
@@ -75,7 +75,7 @@ Al subir un tag con la versión de `pom.xml` (por ejemplo `v1.0.0`), GitHub Acti
 
 ## Pruebas
 
-Las pruebas JUnit 5 están en `src/test/java` y cubren los turnos, las reglas de órdenes, stock y Top 5, y la persistencia de funcionarios (hash de contraseñas), medicamentos, órdenes (venta y descuento de stock en una transacción) y la importación de los archivos de versiones anteriores. Cada prueba usa una base en una carpeta temporal, sin tocar `data/`.
+Las pruebas JUnit 5 están en `src/test/java` y cubren los turnos, las reglas de órdenes, stock y Top 5, los permisos por rol, y la persistencia de funcionarios (hash de contraseñas), medicamentos, órdenes (venta y descuento de stock en una transacción) y la importación de los archivos de versiones anteriores. Cada prueba usa una base en una carpeta temporal, sin tocar `data/`.
 
 ```bash
 ./mvnw test
@@ -108,12 +108,14 @@ Los datos se guardan en una base **SQLite** en `data/bosquefarma.db`. SQLite va 
 
 | Tabla | Columnas | Contenido |
 |---|---|---|
-| `funcionarios` | `cedula`, `password`, `nombre`, `correo` | Funcionarios; la contraseña se guarda como hash PBKDF2 con sal |
+| `funcionarios` | `cedula`, `password`, `nombre`, `correo`, `rol` | Funcionarios; la contraseña se guarda como hash PBKDF2 con sal y el rol es `ADMINISTRADOR` o `FUNCIONARIO` |
 | `medicamentos` | `id`, `nombre`, `empresa`, `precio`, `cantidad` | Inventario (el stock no puede quedar negativo) |
 | `ordenes` | `id`, `documento`, `entidad`, `medicamento`, `cantidad`, `fecha`, `total` | Órdenes; las importadas de versiones antiguas no tienen fecha ni total |
 | `turnos` | `dia`, `siguiente` | Turno siguiente del día |
 
 **Actualizar desde la versión 1.1.0 o anterior:** al crear la base por primera vez, la aplicación importa los archivos que usaban esas versiones (`usuarios.txt`, `Medicamentos.txt`, `ordenes.txt` y `turnos.txt`) y los deja sin cambios como respaldo. Así se carga también el usuario de demostración de `data/usuarios.txt`.
+
+**Actualizar desde la versión 1.3.0 o anterior:** la base existente recibe la columna `rol` y la primera cuenta registrada pasa a ser la del administrador.
 
 ## Roadmap
 
@@ -136,6 +138,13 @@ Los datos se guardan en una base **SQLite** en `data/bosquefarma.db`. SQLite va 
 ### Fase 3
 
 - [x] **Ciclo 13: Interfaz moderna.** FlatLaf, tablas ordenables en inventario, órdenes, funcionarios, búsqueda y Top 5, y un diseño común para todas las pantallas.
+
+### Fase 4
+
+- [x] **Ciclo 14: Roles y permisos.** Administrador y funcionario; solo el administrador gestiona cuentas y nadie elimina la suya.
+- [ ] **Ciclo 15: Stock bajo y vencimientos.**
+- [ ] **Ciclo 16: Reportes.** Filtros por fecha, exportar a CSV y gráfico del Top 5.
+- [ ] **Ciclo 17: Instalador sin Java** con `jpackage`.
 
 ## Documentación
 
