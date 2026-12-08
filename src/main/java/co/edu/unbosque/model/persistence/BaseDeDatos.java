@@ -3,6 +3,7 @@ package co.edu.unbosque.model.persistence;
 import java.io.File;
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 
@@ -20,7 +21,8 @@ public class BaseDeDatos {
             cedula   TEXT PRIMARY KEY,
             password TEXT NOT NULL,
             nombre   TEXT,
-            correo   TEXT
+            correo   TEXT,
+            rol      TEXT NOT NULL DEFAULT 'FUNCIONARIO' CHECK (rol IN ('ADMINISTRADOR', 'FUNCIONARIO'))
         )""",
         """
         CREATE TABLE IF NOT EXISTS medicamentos (
@@ -59,15 +61,35 @@ public class BaseDeDatos {
             for (String tabla : ESQUEMA) {
                 sentencia.execute(tabla);
             }
+            agregarColumnaRol(sentencia);
             if (nueva) {
                 new MigracionArchivos(directorio).importar(conexion);
             }
+            // Siempre debe haber un administrador: si no lo hay (base de la versión 1.3.0 o
+            // anterior, o recién importada), lo es la primera cuenta registrada.
+            sentencia.executeUpdate("""
+                    UPDATE funcionarios SET rol = 'ADMINISTRADOR'
+                    WHERE rowid = (SELECT min(rowid) FROM funcionarios)
+                      AND NOT EXISTS (SELECT 1 FROM funcionarios WHERE rol = 'ADMINISTRADOR')""");
         } catch (SQLException e) {
             if (nueva) {
                 archivo.delete(); // así la importación se intenta de nuevo en el próximo arranque
             }
             throw new ErrorDeDatos("No se pudo abrir la base de datos " + archivo.getPath(), e);
         }
+    }
+
+    /** Las bases creadas por la versión 1.3.0 o anterior no tienen la columna rol. */
+    private static void agregarColumnaRol(Statement sentencia) throws SQLException {
+        try (ResultSet columnas = sentencia.executeQuery("PRAGMA table_info(funcionarios)")) {
+            while (columnas.next()) {
+                if (columnas.getString("name").equals("rol")) {
+                    return;
+                }
+            }
+        }
+        sentencia.execute("ALTER TABLE funcionarios ADD COLUMN rol TEXT NOT NULL DEFAULT 'FUNCIONARIO'"
+                + " CHECK (rol IN ('ADMINISTRADOR', 'FUNCIONARIO'))");
     }
 
     /** Abre una conexión nueva; quien la pide la cierra (try-with-resources). */

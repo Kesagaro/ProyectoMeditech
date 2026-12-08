@@ -98,7 +98,7 @@ class FuncionariosDAOTest {
         dao.guardarUsuario(new FuncionarioDTO("777", "secreta", "Ana Ruiz", "ana@mail.com"));
         List<FuncionarioDTO> funcionarios = dao.listar();
         assertEquals(1, funcionarios.size());
-        assertEquals("FuncionarioDTO[cedula=777, nombre=Ana Ruiz, correo=ana@mail.com]", funcionarios.get(0).toString());
+        assertEquals("FuncionarioDTO[cedula=777, nombre=Ana Ruiz, correo=ana@mail.com, rol=FUNCIONARIO]", funcionarios.get(0).toString());
         assertNull(funcionarios.get(0).getPassword());
     }
 
