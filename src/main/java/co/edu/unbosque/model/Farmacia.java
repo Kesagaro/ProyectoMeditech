@@ -7,6 +7,7 @@ import co.edu.unbosque.model.persistence.FuncionarioDTO;
 import co.edu.unbosque.model.persistence.FuncionariosDAO;
 import co.edu.unbosque.model.persistence.OrdenDAO;
 import co.edu.unbosque.model.persistence.OrdenDTO;
+import co.edu.unbosque.model.persistence.Rol;
 import co.edu.unbosque.model.persistence.TurnoDAO;
 
 import java.io.File;
@@ -32,6 +33,8 @@ public class Farmacia {
     private OrdenDAO ordenDAO;
     private Turnos turnos;
     private Clock reloj;
+    /** Cédula del funcionario que inició sesión, o {@code null} si no hay sesión. */
+    private String cedulaSesion;
 
     public Farmacia() {
         this(new File("data"));
@@ -66,11 +69,40 @@ public class Farmacia {
         if (!usuarioDAO.verificarUsuario(cedula, password)) {
             return Resultado.error("Usuario o contraseña incorrectos. Intente de nuevo.");
         }
+        cedulaSesion = cedula;
         String nombre = usuarioDAO.buscarNombre(cedula);
         return Resultado.ok(nombre != null ? nombre : "CC " + cedula);
     }
 
+    public void cerrarSesion() {
+        cedulaSesion = null;
+    }
+
+    /** Si quien inició sesión es administrador; sin sesión, {@code false}. */
+    public boolean esAdministrador() {
+        return cedulaSesion != null && usuarioDAO.buscarRol(cedulaSesion) == Rol.ADMINISTRADOR;
+    }
+
+    /** Si ya existe alguna cuenta. Sin cuentas, el primer registro crea al administrador. */
+    public boolean hayFuncionarios() {
+        return usuarioDAO.hayFuncionarios();
+    }
+
+    /** Registra un funcionario sin permisos de administrador. */
     public Resultado registrarFuncionario(String cedula, String password, String nombre, String correo) {
+        return registrarFuncionario(cedula, password, nombre, correo, false);
+    }
+
+    /**
+     * Solo un administrador con sesión iniciada puede registrar cuentas. La única excepción es la
+     * primera cuenta, que se crea desde la pantalla de inicio y siempre es de administrador.
+     */
+    public Resultado registrarFuncionario(String cedula, String password, String nombre, String correo,
+            boolean administrador) {
+        boolean primera = !usuarioDAO.hayFuncionarios();
+        if (!primera && !esAdministrador()) {
+            return Resultado.error("Solo un administrador puede registrar funcionarios.");
+        }
         if (vacio(cedula) || password == null || password.isEmpty() || vacio(nombre) || vacio(correo)) {
             return Resultado.error("Todos los campos son obligatorios.");
         }
@@ -83,7 +115,8 @@ public class Farmacia {
         if (usuarioDAO.existeCedula(cedula)) {
             return Resultado.error("Ya existe un funcionario registrado con esa cédula.");
         }
-        usuarioDAO.guardarUsuario(new FuncionarioDTO(cedula, password, nombre, correo));
+        Rol rol = primera || administrador ? Rol.ADMINISTRADOR : Rol.FUNCIONARIO;
+        usuarioDAO.guardarUsuario(new FuncionarioDTO(cedula, password, nombre, correo, rol));
         return Resultado.ok("Usuario registrado con éxito.");
     }
 
@@ -195,18 +228,25 @@ public class Farmacia {
         return medicamentoDAO.actualizarPorId(id, medicamentoActualizado);
     }
     
-    /** Funcionarios registrados: cédula, nombre y correo (nunca la contraseña). */
+    /** Funcionarios registrados: cédula, nombre, correo y rol (nunca la contraseña). */
     public List<Object[]> filasFuncionarios() {
         List<Object[]> filas = new ArrayList<>();
         for (FuncionarioDTO f : usuarioDAO.listar()) {
-            filas.add(new Object[] {f.getCedula(), f.getNombre(), f.getCorreo()});
+            filas.add(new Object[] {f.getCedula(), f.getNombre(), f.getCorreo(), f.getRol().toString()});
         }
         return filas;
     }
     
+    /** Solo un administrador puede eliminar cuentas, y nunca la suya. */
     public String eliminarUsuarioPorCedula(String cedula) {
+        if (!esAdministrador()) {
+            return "Solo un administrador puede eliminar funcionarios.";
+        }
         if (vacio(cedula)) {
             return "Cédula no válida.";
+        }
+        if (cedula.trim().equals(cedulaSesion)) {
+            return "No puede eliminar su propia cuenta.";
         }
         return usuarioDAO.eliminarPorCedula(cedula.trim());
     }
