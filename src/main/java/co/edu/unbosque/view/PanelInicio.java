@@ -46,6 +46,15 @@ public class PanelInicio extends JPanel {
         add(tarjeta);
     }
 
+    /**
+     * El registro desde esta pantalla solo existe mientras no hay cuentas: sirve para crear la
+     * del administrador. Después, las cuentas se crean desde Funcionarios.
+     */
+    public void permitirRegistro(boolean permitido) {
+        registerButton.setText("Crear cuenta de administrador");
+        registerButton.setVisible(permitido);
+    }
+
     private static void centrar(Component componente) {
         ((javax.swing.JComponent) componente).setAlignmentX(Component.CENTER_ALIGNMENT);
     }

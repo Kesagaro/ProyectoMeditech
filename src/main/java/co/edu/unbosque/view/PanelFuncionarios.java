@@ -10,6 +10,7 @@ import javax.swing.JPanel;
 public class PanelFuncionarios extends JPanel {
 	private Tabla tabla;
 	private PersonalButton eliminarButton;
+	private PersonalButton registrarButton;
 	private PersonalButton atrasButton;
 
 	public PanelFuncionarios() {
@@ -17,15 +18,18 @@ public class PanelFuncionarios extends JPanel {
 		atrasButton = new PersonalButton("Atrás", false);
 		add(Tema.encabezado(atrasButton, "Funcionarios", null), BorderLayout.NORTH);
 
-		tabla = new Tabla(new String[] {"Cédula", "Nombre", "Correo"},
-				new Class<?>[] {String.class, String.class, String.class});
+		tabla = new Tabla(new String[] {"Cédula", "Nombre", "Correo", "Rol"},
+				new Class<?>[] {String.class, String.class, String.class, String.class});
+		tabla.anchos(110, 180, 230, 110);
 		tabla.setMensajeVacio("No hay funcionarios registrados.");
 
 		eliminarButton = new PersonalButton("Eliminar seleccionado", false);
-		JPanel acciones = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
+		registrarButton = new PersonalButton("Registrar funcionario");
+		JPanel acciones = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
 		acciones.setOpaque(false);
 		acciones.setBorder(BorderFactory.createEmptyBorder(14, 0, 0, 0));
 		acciones.add(eliminarButton);
+		acciones.add(registrarButton);
 
 		TransparentPanel tarjeta = new TransparentPanel();
 		tarjeta.setLayout(new BorderLayout());
@@ -47,6 +51,10 @@ public class PanelFuncionarios extends JPanel {
 	/** Cédula del funcionario elegido en la tabla, o {@code null} si no hay ninguno. */
 	public String getCedulaSeleccionada() {
 		return (String) tabla.valorSeleccionado(0);
+	}
+
+	public PersonalButton getRegistrarButton() {
+		return registrarButton;
 	}
 
 	public PersonalButton getEliminarButton() {

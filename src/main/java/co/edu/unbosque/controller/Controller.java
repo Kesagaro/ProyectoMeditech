@@ -32,11 +32,11 @@ public class Controller {
 		view.getPanelInventario().getAtrasButton().addActionListener(e -> showPanelMenu());
 
 		view.getPanelInicio().getLoginButton().addActionListener(e -> showPanelLogin());
-		view.getPanelInicio().getRegisterButton().addActionListener(e -> showPanelRegistro());
+		view.getPanelInicio().getRegisterButton().addActionListener(e -> showPanelRegistro(true));
 		view.getPanelLogin().getLoginButton().addActionListener(e -> loginUsuario());
 		view.getPanelLogin().getAtrasButton().addActionListener(e -> showPanelInicio());
 
-		view.getPanelRegistro().getAtrasButton().addActionListener(e -> showPanelInicio());
+		view.getPanelRegistro().getAtrasButton().addActionListener(e -> salirDelRegistro());
 		view.getPanelRegistro().getRegistroButton().addActionListener(e -> registrarUsuario());
 		view.getPanelMenu().getInventarioButton().addActionListener(e -> showPanelInventario());
 
@@ -64,6 +64,10 @@ public class Controller {
 
 		view.getPanelFuncionarios().getAtrasButton().addActionListener(e -> showPanelMenu());
 		view.getPanelFuncionarios().getEliminarButton().addActionListener(e -> eliminarFuncionario());
+		view.getPanelFuncionarios().getRegistrarButton().addActionListener(e -> showPanelRegistro(false));
+
+		// sin cuentas, la pantalla de inicio ofrece crear la del administrador
+		view.getPanelInicio().permitirRegistro(!farmacia.hayFuncionarios());
 
 	}
 	
@@ -170,7 +174,9 @@ public class Controller {
 		Resultado sesion = farmacia.iniciarSesion(view.getPanelLogin().getCedula(), view.getPanelLogin().getPassword());
 		if (sesion.exito()) {
 			view.getPanelLogin().limpiarPassword();
-			view.getPanelMenu().mostrarFuncionario(sesion.mensaje());
+			boolean administrador = farmacia.esAdministrador();
+			view.getPanelMenu().mostrarFuncionario(sesion.mensaje() + (administrador ? " · Administrador" : " · Funcionario"));
+			view.getPanelMenu().permitirFuncionarios(administrador);
 			showPanelMenu();
 		} else {
 			mostrarMensaje(sesion.mensaje());
@@ -178,16 +184,34 @@ public class Controller {
 	}
 
 	private void cerrarSesion() {
+		farmacia.cerrarSesion();
 		view.getPanelMenu().mostrarFuncionario(null);
 		showPanelLogin();
 	}
 
 	private void registrarUsuario() {
 		PanelRegistro panel = view.getPanelRegistro();
+		boolean primeraCuenta = !farmacia.hayFuncionarios();
 		Resultado registro = farmacia.registrarFuncionario(panel.getCedula(), panel.getPassword(),
-				panel.getNombre(), panel.getCorreo());
+				panel.getNombre(), panel.getCorreo(), panel.esAdministrador());
 		mostrarMensaje(registro.mensaje());
-		if (registro.exito()) {
+		if (!registro.exito()) {
+			return;
+		}
+		if (primeraCuenta) {
+			// el administrador ya existe: desde ahora las cuentas se crean dentro de la aplicación
+			view.getPanelInicio().permitirRegistro(false);
+			showPanelLogin();
+		} else {
+			showPanelFuncionarios();
+		}
+	}
+
+	/** Atrás desde el registro: al inicio si se estaba creando la primera cuenta, si no a Funcionarios. */
+	private void salirDelRegistro() {
+		if (farmacia.esAdministrador()) {
+			showPanelFuncionarios();
+		} else {
 			showPanelInicio();
 		}
 	}
@@ -200,7 +224,8 @@ public class Controller {
 		view.showPanelMenu();
 	}
 
-	private void showPanelRegistro() {
+	private void showPanelRegistro(boolean primeraCuenta) {
+		view.getPanelRegistro().preparar(primeraCuenta);
 		view.showPanelRegistro();
 	}
 

@@ -32,7 +32,7 @@ public class PanelMenu extends JPanel {
 		turnoButton = opcion("Turnos", "Asignar turno a un paciente");
 		inventarioButton = opcion("Inventario", "Agregar, editar y eliminar");
 		mediButton = opcion("Medicina", "Buscar precio y stock");
-		funcionariosButton = opcion("Funcionarios", "Ver y eliminar cuentas");
+		funcionariosButton = opcion("Funcionarios", "Registrar y eliminar cuentas");
 		reporButton = opcion("Reportes", "Órdenes y top de ventas");
 
 		// tres opciones arriba y dos centradas abajo
@@ -70,6 +70,11 @@ public class PanelMenu extends JPanel {
 	/** Muestra quién inició sesión; con {@code null} se borra al cerrar la sesión. */
 	public void mostrarFuncionario(String nombre) {
 		sesionLabel.setText(nombre == null ? "" : "Sesión: " + nombre);
+	}
+
+	/** La gestión de cuentas solo aparece para el administrador. */
+	public void permitirFuncionarios(boolean permitido) {
+		funcionariosButton.setVisible(permitido);
 	}
 
 	public PersonalButton getInventarioButton() {
