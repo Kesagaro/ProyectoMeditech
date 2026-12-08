@@ -14,16 +14,16 @@ It started as a university project and has been refactored in cycles (see [Roadm
 2. Download [**BosqueFarma.jar**](https://github.com/Kesagaro/ProyectoMeditech/releases/latest/download/BosqueFarma.jar) from the [latest release](https://github.com/Kesagaro/ProyectoMeditech/releases/latest).
 3. Open it with a double click or with `java -jar BosqueFarma.jar`.
 
-On first launch, create a user with **Registrar funcionario** (Sign up). Data is stored in a `data/` folder next to the `.jar`.
+On first launch, create the administrator account with **Crear cuenta de administrador** (Create administrator account); after that, the administrator registers the rest of the staff from **Funcionarios** (Staff). Data is stored in a `data/` folder next to the `.jar`.
 
 ## Features
 
-- Staff sign-up (ID number, name, email) and login; the main menu shows who is signed in
+- Login with roles: the **administrator** registers and removes accounts (never their own); regular **staff** use the rest of the application. The main menu shows who is signed in and their role
 - Inventory in a sortable table: add, update and delete medicines; selecting a row loads it into the form for editing
 - Medicine search by name, with price and stock
 - Patient queue numbers tied to the patient's ID; the count survives restarts and resets to 1 every day
 - Patient orders that check the medicine and the available stock, deduct it from the inventory and record the date and total in Colombian pesos
-- Staff table (without passwords); remove the member selected in the table
+- Staff table with each role (without passwords); remove the member selected in the table
 - Reports: top 5 best-selling medicines, computed from the recorded orders
 
 ## Screenshots
@@ -55,7 +55,7 @@ Screenshots taken from the application with sample data.
 3. Install the recommended **Extension Pack for Java** (VS Code suggests it when the project opens).
 4. Press **F5** and choose **Ejecutar BosqueFarma**.
 
-Demo user: ID `112233`, password `112233`.
+Demo user (administrator): ID `112233`, password `112233`.
 
 ### From the terminal
 
@@ -75,7 +75,7 @@ Pushing a tag that matches the `pom.xml` version (for example `v1.1.0`) makes Gi
 
 ## Tests
 
-The JUnit 5 tests live in `src/test/java`. They cover queue numbers, the business rules (input validation, orders, stock, top 5) and the persistence of staff (password hashing), medicines, orders (sale and stock deduction in one transaction) and the import of files from older versions. Each test uses a database in a temporary folder and never touches `data/`.
+The JUnit 5 tests live in `src/test/java`. They cover queue numbers, the business rules (input validation, orders, stock, top 5) role permissions, and the persistence of staff (password hashing), medicines, orders (sale and stock deduction in one transaction) and the import of files from older versions. Each test uses a database in a temporary folder and never touches `data/`.
 
 ```bash
 ./mvnw test
@@ -108,12 +108,14 @@ Data is stored in a **SQLite** database at `data/bosquefarma.db`. SQLite ships i
 
 | Table | Columns | Contents |
 |---|---|---|
-| `funcionarios` | `cedula`, `password`, `nombre`, `correo` | Staff; passwords are stored as salted PBKDF2 hashes |
+| `funcionarios` | `cedula`, `password`, `nombre`, `correo`, `rol` | Staff; passwords are stored as salted PBKDF2 hashes and the role is `ADMINISTRADOR` or `FUNCIONARIO` |
 | `medicamentos` | `id`, `nombre`, `empresa`, `precio`, `cantidad` | Inventory (stock can never go negative) |
 | `ordenes` | `id`, `documento`, `entidad`, `medicamento`, `cantidad`, `fecha`, `total` | Orders; those imported from older versions have no date or total |
 | `turnos` | `dia`, `siguiente` | Today's next queue number |
 
 **Upgrading from version 1.1.0 or earlier:** when the database is first created, the application imports the files those versions used (`usuarios.txt`, `Medicamentos.txt`, `ordenes.txt` and `turnos.txt`) and leaves them untouched as a backup. This is also how the demo user in `data/usuarios.txt` is loaded.
+
+**Upgrading from version 1.3.0 or earlier:** the existing database gets the `rol` column and the first registered account becomes the administrator.
 
 ## Roadmap
 
@@ -136,6 +138,13 @@ Data is stored in a **SQLite** database at `data/bosquefarma.db`. SQLite ships i
 ### Phase 3
 
 - [x] **Cycle 13: Modern interface.** FlatLaf, sortable tables for inventory, orders, staff, search and top 5, and one shared design across every screen.
+
+### Phase 4
+
+- [x] **Cycle 14: Roles and permissions.** Administrator and staff; only the administrator manages accounts and nobody can delete their own.
+- [ ] **Cycle 15: Low stock and expiry dates.**
+- [ ] **Cycle 16: Reports.** Date filters, CSV export and a top 5 chart.
+- [ ] **Cycle 17: Installer without Java** using `jpackage`.
 
 ## Documentation
 
